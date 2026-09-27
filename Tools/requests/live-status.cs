@@ -1,0 +1,2 @@
+var app = UnityEngine.Object.FindFirstObjectByType<Dugout.DugoutApp>();
+return new { page = app.CurrentPage, inBattle = app.save.inBattle, phase = app.Battle == null ? "home" : app.Battle.phase.ToString(), plans = app.Battle == null ? 0 : app.Battle.plans.Count, ap = app.Battle == null ? 0 : app.Battle.ap, round = app.Battle == null ? 0 : app.Battle.round, pending = app.State.pendingMatch == null ? "none" : app.State.pendingMatch.id, path = Dugout.SaveStore.PathName };

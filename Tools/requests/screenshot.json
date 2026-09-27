@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"manage_camera","arguments":{"action":"screenshot","screenshot_file_name":"dugout-game.png","output_folder":"Captures","max_resolution":1600}}}

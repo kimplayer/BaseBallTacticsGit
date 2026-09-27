@@ -1,0 +1,6 @@
+{
+  "name": "Dugout.Runtime",
+  "rootNamespace": "Dugout",
+  "references": [],
+  "autoReferenced": true
+}

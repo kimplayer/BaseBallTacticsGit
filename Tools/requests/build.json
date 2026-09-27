@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"manage_build","arguments":{"action":"build","target":"windows64","output_path":"Builds/Windows/DugoutHeroes.exe","scenes":"[\"Assets/Dugout/Scenes/DugoutHeroes.unity\"]","development":"false"}}}

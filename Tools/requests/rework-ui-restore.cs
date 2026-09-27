@@ -1,0 +1,17 @@
+string json = UnityEditor.SessionState.GetString("Dugout.SchoolReworkSnapshot", "");
+if (string.IsNullOrEmpty(json)) throw new System.InvalidOperationException("No rework validation snapshot exists.");
+var app = UnityEngine.Object.FindFirstObjectByType<Dugout.DugoutApp>();
+var saved = UnityEngine.JsonUtility.FromJson<Dugout.GameSave>(json);
+var campaign = new Dugout.CampaignEngine(saved.campaign);
+if (!saved.inBattle) saved.battle = null;
+app.StopAllCoroutines();
+typeof(Dugout.DugoutApp).GetField("resolving", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(app, false);
+app.save = saved;
+typeof(Dugout.DugoutApp).GetField("campaign", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(app, campaign);
+typeof(Dugout.DugoutApp).GetField("currentPage", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(app, saved.inBattle ? "battle" : "home");
+typeof(Dugout.DugoutApp).GetField("selectedPlayer", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(app, null);
+typeof(Dugout.DugoutApp).GetField("selectedSkill", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).SetValue(app, null);
+app.Render();
+if (!Dugout.SaveStore.Save(saved)) throw new System.IO.IOException(Dugout.SaveStore.LastError);
+UnityEditor.SessionState.EraseString("Dugout.SchoolReworkSnapshot");
+return new { restored = true, campaignVersion = saved.campaign.version, year = saved.campaign.year, funds = saved.campaign.funds, inBattle = saved.inBattle };

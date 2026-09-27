@@ -1,0 +1,7 @@
+{
+  "name": "Dugout.Editor",
+  "rootNamespace": "Dugout.Editor",
+  "references": ["Dugout.Runtime"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

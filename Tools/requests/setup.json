@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"execute_code","arguments":{"action":"execute","code":"Dugout.Editor.DugoutSetup.CreateScene(); return \"Dugout scene created\";"}}}

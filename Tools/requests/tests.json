@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"run_tests","arguments":{"mode":"EditMode","assembly_names":["Dugout.Tests"],"include_failed_tests":true}}}

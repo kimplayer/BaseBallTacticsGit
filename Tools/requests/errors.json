@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"read_console","arguments":{"action":"get","types":["error"],"count":20,"format":"plain"}}}

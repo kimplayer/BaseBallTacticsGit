@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"get_test_job","arguments":{"job_id":"26fdaa6759b04b4dad9f37170c715811","wait_timeout":20,"include_failed_tests":true}}}
