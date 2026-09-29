@@ -42,7 +42,7 @@ namespace Dugout
                     var ally = s.enemies.Where(u => u.IsField && !protectedIds.Contains(u.Id) && u.Id != unit.Id)
                         .OrderBy(u => (float)u.hp / u.maxHp).FirstOrDefault();
                     bool guard = s.style == SchoolStyle.Fortress || s.style == SchoolStyle.Relay && ally != null && ally.hp * 2 < ally.maxHp;
-                    if (guard && ally != null && budget >= 2 && HasSkill(unit, SkillId.Cover))
+                    if (guard && ally != null && budget >= SkillBook.Cost(SkillId.Cover) && HasSkill(unit, SkillId.Cover))
                     {
                         if (s.style == SchoolStyle.Fortress) ally = s.enemies.Where(u => u.IsField && u.player.role == PlayerRole.Pitcher && !protectedIds.Contains(u.Id)).OrderByDescending(u => u.player.stats.velocity).FirstOrDefault() ?? ally;
                         a.skill = SkillId.Cover; a.targetSlot = ally.slot; a.targetFriendly = false; protectedIds.Add(ally.Id);
@@ -50,23 +50,24 @@ namespace Dugout
                     else if (unit.player.role == PlayerRole.Pitcher)
                     {
                         var markedTarget = targets.Where(t => marked[t.Id] >= 2).OrderBy(t => t.hp).FirstOrDefault();
-                        if (markedTarget != null && HasSkill(unit, SkillId.Strikeout) && budget >= 3)
+                        if (markedTarget != null && HasSkill(unit, SkillId.Strikeout) && budget >= SkillBook.Cost(SkillId.Strikeout))
                         { a.skill = SkillId.Strikeout; a.targetSlot = markedTarget.slot; marked[markedTarget.Id] -= 2; }
-                        else if (s.style == SchoolStyle.Fortress && HasSkill(unit, SkillId.Pickoff) && budget >= 1)
+                        else if (s.style == SchoolStyle.Fortress && HasSkill(unit, SkillId.Pickoff) && budget >= SkillBook.Cost(SkillId.Pickoff))
                         { a.skill = SkillId.Pickoff; a.targetSlot = targets.OrderByDescending(t => t.player.stats.power + t.player.stats.velocity).First().slot; }
-                        else if (HasSkill(unit, SkillId.Fastball) && budget >= 1)
+                        else if (HasSkill(unit, SkillId.Fastball) && budget >= SkillBook.Cost(SkillId.Fastball))
                         { a.skill = SkillId.Fastball; marked[target.Id] = System.Math.Min(2, marked[target.Id] + 1); }
                     }
-                    else if (target.shield > 0 && HasSkill(unit, SkillId.Breakthrough) && budget >= 2) a.skill = SkillId.Breakthrough;
+                    else if (target.shield > 0 && HasSkill(unit, SkillId.Breakthrough) && budget >= SkillBook.Cost(SkillId.Breakthrough)) a.skill = SkillId.Breakthrough;
                     else if (s.style == SchoolStyle.Slugger && HasSkill(unit, SkillId.HomeRun))
                     {
-                        if (budget >= 4) a.skill = SkillId.HomeRun;
+                        if (budget >= SkillBook.Cost(SkillId.HomeRun)) a.skill = SkillId.HomeRun;
                         else if (s.round % 2 == 1) a.skill = SkillId.Defend; // Save AP for the announced burst.
-                        else if (HasSkill(unit, SkillId.Single) && budget >= 1) a.skill = SkillId.Single;
+                        else if (HasSkill(unit, SkillId.Single) && budget >= SkillBook.Cost(SkillId.Single)) a.skill = SkillId.Single;
                     }
-                    else if (HasSkill(unit, SkillId.Double) && budget >= 2 && s.enemyLevel >= 2) a.skill = SkillId.Double;
-                    else if (HasSkill(unit, SkillId.Single) && budget >= 1) a.skill = SkillId.Single;
+                    else if (HasSkill(unit, SkillId.Double) && budget >= SkillBook.Cost(SkillId.Double) && s.enemyLevel >= 2) a.skill = SkillId.Double;
+                    else if (HasSkill(unit, SkillId.Single) && budget >= SkillBook.Cost(SkillId.Single)) a.skill = SkillId.Single;
                 }
+                if (a.Cost > budget) a.skill = SkillId.Defend;
                 budget -= a.Cost; s.enemyPlans.Add(a);
             }
         }

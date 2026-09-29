@@ -1,0 +1,11 @@
+var app = UnityEngine.Object.FindFirstObjectByType<Dugout.CanvasApp>();
+app.GetComponent<Dugout.CanvasFont>().Apply();
+foreach (var graphic in app.GetComponentsInChildren<UnityEngine.UI.Graphic>()) graphic.SetAllDirty();
+var canvas = app.GetComponent<UnityEngine.Canvas>();
+canvas.enabled = false; canvas.enabled = true;
+UnityEngine.Canvas.ForceUpdateCanvases();
+UnityEditor.EditorApplication.QueuePlayerLoopUpdate();
+UnityEditor.SceneView.RepaintAll();
+var bg = app.transform.Find("Background").GetComponent<UnityEngine.UI.Image>();
+var result = new { font = app.GetComponentsInChildren<UnityEngine.UI.Text>()[0].font.name, materials = bg.canvasRenderer.materialCount, shader = bg.material.shader.name, alpha = bg.canvasRenderer.GetAlpha(), targetDisplay = canvas.targetDisplay };
+return result;

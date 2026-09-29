@@ -68,7 +68,9 @@ Button.activity:hover { background-color: #23443f; border-color: #6acbb6; }
 .inline-buttons > Button { flex-grow: 1; margin-right: 7px; padding: 8px; font-size: 12px; }
 .notification { position: absolute; bottom: 20px; left: 245px; right: 30px; background-color: #24443f; border-width: 1px; border-color: #6ccbb4; border-radius: 9px; padding: 16px 22px; color: #edfff8; font-size: 15px; white-space: normal; }
 .overlay { position: absolute; top: 0; bottom: 0; left: 0; right: 0; background-color: rgba(3,10,16,0.87); align-items: center; justify-content: center; }
-.modal { width: 700px; max-height: 850px; background-color: #14252f; border-width: 1px; border-color: #41625e; border-radius: 14px; padding: 28px; }
+.modal { width: 700px; max-height: 850px; background-color: #14252f; color: #e7eff1; border-width: 1px; border-color: #41625e; border-radius: 14px; padding: 28px; }
+.modal .unity-toggle__label { color: #d4e5e6; white-space: normal; }
+.modal .unity-toggle { margin-top: 10px; margin-bottom: 15px; }
 .modal-title { font-size: 25px; -unity-font-style: bold; margin-bottom: 13px; }
 .modal-body { max-height: 630px; }
 .modal-footer { flex-direction: row; justify-content: flex-end; margin-top: 20px; }

@@ -1,0 +1,10 @@
+if (UnityEditor.EditorApplication.isPlaying) throw new System.InvalidOperationException("Exit Play Mode first.");
+const string from="Assets/Dugout/Resources/DugoutKorean.fontsettings";
+const string to="Assets/Dugout/Scenes/Archive/DugoutKorean.fontsettings";
+if (UnityEditor.AssetDatabase.LoadAssetAtPath<UnityEngine.Font>(from)==null) return "Already archived";
+var dependencies=UnityEditor.AssetDatabase.GetDependencies("Assets/Dugout/Scenes/DugoutHeroes.unity",true);
+if (System.Array.IndexOf(dependencies,from)>=0) throw new System.InvalidOperationException("The old font is still referenced by the active scene.");
+string error=UnityEditor.AssetDatabase.MoveAsset(from,to);
+if (!string.IsNullOrEmpty(error)) throw new System.InvalidOperationException(error);
+UnityEditor.AssetDatabase.SaveAssets();
+return "Unused temporary OS font moved out of Resources; preserved in Archive.";

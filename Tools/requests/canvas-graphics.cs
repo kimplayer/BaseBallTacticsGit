@@ -1,0 +1,2 @@
+var app = UnityEngine.Object.FindFirstObjectByType<Dugout.CanvasApp>();
+return new { children = app.transform.childCount, graphics = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Take(System.Linq.Enumerable.Select(app.GetComponentsInChildren<UnityEngine.UI.Graphic>(true), g => new { name = g.name, active = g.gameObject.activeInHierarchy, enabled = g.enabled, rect = g.rectTransform.rect.ToString(), scale = g.rectTransform.lossyScale.ToString(), color = g.color.ToString(), culled = g.canvasRenderer.cull, canvas = g.canvas == null ? "none" : g.canvas.name }), 8)) };

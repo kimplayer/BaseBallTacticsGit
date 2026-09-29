@@ -1,6 +1,6 @@
 {
   "name": "Dugout.Runtime",
   "rootNamespace": "Dugout",
-  "references": [],
+  "references": ["UnityEngine.UI", "Unity.InputSystem"],
   "autoReferenced": true
 }

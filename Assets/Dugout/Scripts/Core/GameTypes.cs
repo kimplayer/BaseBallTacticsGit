@@ -41,15 +41,7 @@ namespace Dugout
     {
         public static int Cost(SkillId skill)
         {
-            switch (skill)
-            {
-                case SkillId.Single: case SkillId.Fastball: case SkillId.Pickoff: return 1;
-                case SkillId.Double: case SkillId.Cover: case SkillId.Curveball:
-                case SkillId.Breakthrough: case SkillId.Dispel: return 2;
-                case SkillId.Strikeout: case SkillId.Combo: return 3;
-                case SkillId.HomeRun: return 4;
-                default: return 0;
-            }
+            return Math.Max(0, Math.Min(6, DugoutBalance.Current.Skill(skill)?.ap ?? 0));
         }
         public static string Name(SkillId skill)
         {
@@ -90,10 +82,10 @@ namespace Dugout
                 case SkillId.Fastball: return "원거리 구속 기반 피해와 표식 1개.";
                 case SkillId.Curveball: return "변화구 기반 피해, 공격 약화와 표식 1개.";
                 case SkillId.Strikeout: return "표식 2개를 소모하는 강력한 투구. 즉시 아웃은 아닙니다.";
-                case SkillId.Pickoff: return "AP 1 · 전/후열 한 명에게 낮은 피해와 다음 공격 35% 약화. 위험한 공격 예고를 견제하세요.";
+                case SkillId.Pickoff: return "전/후열 한 명에게 낮은 피해와 다음 공격 35% 약화. 위험한 공격 예고를 견제하세요.";
                 case SkillId.Dispel: return "적 보호 또는 아군 표식·약화를 모두 해제. 공격 대신 상태를 정리합니다.";
-                case SkillId.Combo: return "타자·투수 두 명의 행동과 AP 3을 함께 쓰는 연계 공격.";
-                case SkillId.Breakthrough: return "AP 2 · 적 보호를 먼저 제거하고 약한 타격. 보호 대상에게 먼저 사용한 뒤 동료의 강타를 연결하세요.";
+                case SkillId.Combo: return "타자·투수 두 명의 행동과 팀 AP를 함께 쓰는 연계 공격.";
+                case SkillId.Breakthrough: return "적 보호를 먼저 제거하고 약한 타격. 보호 대상에게 먼저 사용한 뒤 동료의 강타를 연결하세요.";
                 default: return "";
             }
         }

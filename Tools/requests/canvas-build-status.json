@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"manage_build","arguments":{"action":"status","job_id":"build-b122cf3751"}}}

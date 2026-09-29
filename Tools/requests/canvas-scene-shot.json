@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"manage_camera","arguments":{"action":"screenshot","capture_source":"scene_view","view_target":"Dugout Canvas","screenshot_file_name":"canvas-edit-mode.png","max_resolution":1280}}}

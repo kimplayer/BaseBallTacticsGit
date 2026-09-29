@@ -281,7 +281,8 @@ namespace Dugout
             if (a.skill == SkillId.Move) { actor.slot = a.targetSlot; return; }
             int defense = TeamChemistry.Effective(s, actor).defense;
             int protectionBonus = (actor.player.trait == "철벽" ? 5 : 0) + (PlayerDevelopment.Has(actor.player, TrainingTrait.Guardian) ? 5 : 0);
-            if (a.skill == SkillId.Defend) { Protect(s, actor, (int)Math.Round(Math.Min(65, 30 + defense / 4 + protectionBonus) * actor.ConditionMultiplier), actor.Id); return; }
+            var tuning = DugoutBalance.Current;
+            if (a.skill == SkillId.Defend) { Protect(s, actor, (int)Math.Round(Math.Min(tuning.defendCap, tuning.defendBase + defense / Math.Max(1, tuning.defendDefenseDivisor) + protectionBonus) * actor.ConditionMultiplier), actor.Id); return; }
             if (a.skill == SkillId.Swap)
             {
                 var incoming = Find(s, a.benchId); int slot = actor.slot;
@@ -289,7 +290,7 @@ namespace Dugout
                 AddLog(s, actor.Name + " 퇴장 · " + incoming.Name + " 투입, 다음 라운드 행동."); return;
             }
             var target = ResolveTarget(s, actor, a);
-            if (a.skill == SkillId.Cover) { Protect(s, target, (int)Math.Round(Math.Min(70, 35 + defense / 3 + protectionBonus) * actor.ConditionMultiplier), actor.Id); return; }
+            if (a.skill == SkillId.Cover) { Protect(s, target, (int)Math.Round(Math.Min(tuning.coverCap, tuning.coverBase + defense / Math.Max(1, tuning.coverDefenseDivisor) + protectionBonus) * actor.ConditionMultiplier), actor.Id); return; }
             if (a.skill == SkillId.Dispel)
             {
                 if (target.friendly == actor.friendly) { target.marks = 0; target.weak = 0; }
@@ -303,7 +304,7 @@ namespace Dugout
                 var partner = Find(s, a.partnerId); s.acted.Add(partner.Id);
                 var bat = actor.player.role == PlayerRole.Batter ? actor : partner;
                 var pitch = actor.player.role == PlayerRole.Pitcher ? actor : partner;
-                float raw = (20 + TeamChemistry.Effective(s, bat).power * 1.3f + TeamChemistry.Effective(s, pitch).velocity * 1.2f) * Math.Min(bat.ConditionMultiplier, pitch.ConditionMultiplier);
+                float raw = tuning.Skill(SkillId.Combo).Damage(TeamChemistry.Effective(s, bat).power, TeamChemistry.Effective(s, pitch).velocity, TeamChemistry.Effective(s, pitch).breaking) * Math.Min(bat.ConditionMultiplier, pitch.ConditionMultiplier);
                 partner.supportActions++;
                 Hit(s, bat, target, raw, 95, Math.Max(attackPenalty, partner.weak));
                 actor.weak = partner.weak = 0; return;
@@ -312,19 +313,15 @@ namespace Dugout
             float power = stats.power, velocity = stats.velocity, breaking = stats.breaking;
             int accuracy = actor.player.role == PlayerRole.Batter ? Clamp((int)(55 + stats.contact * .5f), 60, 98) : 98;
             if (PlayerDevelopment.Has(actor.player, TrainingTrait.Precision)) accuracy = Math.Min(99, accuracy + 5);
-            float damage = actor.player.role == PlayerRole.Batter ? 12 + power * .8f : 10 + velocity * .7f;
+            float damage = actor.player.role == PlayerRole.Batter ? tuning.batterBase + power * tuning.batterPower : tuning.pitcherBase + velocity * tuning.pitcherVelocity;
+            var skillTuning = tuning.Skill(a.skill);
+            if (skillTuning != null) { damage = skillTuning.Damage(power, velocity, breaking); accuracy = Clamp(accuracy + skillTuning.accuracyBonus, 60, 99); }
             switch (a.skill)
             {
-                case SkillId.Single: damage = 15 + power * 1.1f; accuracy = Math.Min(99, accuracy + 10); break;
-                case SkillId.Double: damage = 10 + power * .75f; break;
-                case SkillId.HomeRun: damage = 20 + power * 1.5f; accuracy = Math.Max(60, accuracy - 8); break;
-                case SkillId.Fastball: damage = 14 + velocity * .95f; break;
-                case SkillId.Curveball: damage = 12 + breaking * .85f; break;
-                case SkillId.Strikeout: damage = 20 + velocity * 1.6f + breaking * .5f; target.marks -= 2; break;
-                case SkillId.Pickoff: damage = 10 + breaking * .65f; break;
+                case SkillId.Strikeout: target.marks -= 2; break;
                 case SkillId.Breakthrough:
                     if (target.shield > 0) { target.shield = 0; target.shieldSourceId = null; actor.supportActions++; AddLog(s, target.Name + " 보호 돌파!"); }
-                    damage = 8 + power * .55f; break;
+                    break;
             }
             damage *= actor.ConditionMultiplier;
             if (actor.player.role == PlayerRole.Pitcher && PlayerDevelopment.Has(actor.player, TrainingTrait.PowerPitch) || actor.player.role == PlayerRole.Batter && PlayerDevelopment.Has(actor.player, TrainingTrait.Slugger)) damage *= 1.08f;
@@ -426,25 +423,25 @@ namespace Dugout
                 }
                 else if (s.style == SchoolStyle.Fortress)
                 {
-                    if (u.player.role == PlayerRole.Batter && (s.round + u.slot) % 2 != 0 && HasSkill(u, SkillId.Cover) && budget >= 2)
+                    if (u.player.role == PlayerRole.Batter && (s.round + u.slot) % 2 != 0 && HasSkill(u, SkillId.Cover) && budget >= SkillBook.Cost(SkillId.Cover))
                     {
                         var protectedPitcher = s.enemies.Find(e => e.IsField && e.player.role == PlayerRole.Pitcher);
                         if (protectedPitcher != null) { a.skill = SkillId.Cover; a.targetSlot = protectedPitcher.slot; a.targetFriendly = false; }
                         else a.skill = SkillId.Defend;
                     }
                     else if ((s.round + u.slot) % 2 == 0) a.skill = SkillId.Defend;
-                    else if (u.player.role == PlayerRole.Pitcher) a.skill = HasSkill(u, SkillId.Curveball) && budget >= 2 ? SkillId.Curveball : SkillId.Attack;
-                    else a.skill = HasSkill(u, SkillId.Single) && budget >= 1 ? SkillId.Single : SkillId.Attack;
+                    else if (u.player.role == PlayerRole.Pitcher) a.skill = HasSkill(u, SkillId.Curveball) && budget >= SkillBook.Cost(SkillId.Curveball) ? SkillId.Curveball : SkillId.Attack;
+                    else a.skill = HasSkill(u, SkillId.Single) && budget >= SkillBook.Cost(SkillId.Single) ? SkillId.Single : SkillId.Attack;
                 }
                 else if (s.style == SchoolStyle.Slugger)
                 {
                     if (u.player.role == PlayerRole.Batter)
                     {
-                        if (HasSkill(u, SkillId.HomeRun) && budget >= 4) a.skill = SkillId.HomeRun;
+                        if (HasSkill(u, SkillId.HomeRun) && budget >= SkillBook.Cost(SkillId.HomeRun)) a.skill = SkillId.HomeRun;
                         else if (s.round % 2 == 1 && HasSkill(u, SkillId.HomeRun)) a.skill = SkillId.Defend;
-                        else if (HasSkill(u, SkillId.Double) && budget >= 2) a.skill = SkillId.Double;
+                        else if (HasSkill(u, SkillId.Double) && budget >= SkillBook.Cost(SkillId.Double)) a.skill = SkillId.Double;
                     }
-                    else if (s.round % 2 == 0 && HasSkill(u, SkillId.Fastball) && budget >= 1) a.skill = SkillId.Fastball;
+                    else if (s.round % 2 == 0 && HasSkill(u, SkillId.Fastball) && budget >= SkillBook.Cost(SkillId.Fastball)) a.skill = SkillId.Fastball;
                 }
                 else
                 {
@@ -453,11 +450,12 @@ namespace Dugout
                     a.targetSlot = target.slot;
                     if (u.player.role == PlayerRole.Pitcher)
                     {
-                        if (target.marks >= 2 && HasSkill(u, SkillId.Strikeout) && budget >= 3) a.skill = SkillId.Strikeout;
-                        else if (HasSkill(u, SkillId.Fastball) && budget >= 1) a.skill = SkillId.Fastball;
+                        if (target.marks >= 2 && HasSkill(u, SkillId.Strikeout) && budget >= SkillBook.Cost(SkillId.Strikeout)) a.skill = SkillId.Strikeout;
+                        else if (HasSkill(u, SkillId.Fastball) && budget >= SkillBook.Cost(SkillId.Fastball)) a.skill = SkillId.Fastball;
                     }
-                    else if (HasSkill(u, SkillId.Single) && budget >= 1) a.skill = SkillId.Single;
+                    else if (HasSkill(u, SkillId.Single) && budget >= SkillBook.Cost(SkillId.Single)) a.skill = SkillId.Single;
                 }
+                if (a.Cost > budget) a.skill = SkillId.Defend;
                 budget -= a.Cost; s.enemyPlans.Add(a);
             }
         }

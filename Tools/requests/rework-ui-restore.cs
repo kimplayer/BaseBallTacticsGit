@@ -1,5 +1,5 @@
 string json = UnityEditor.SessionState.GetString("Dugout.SchoolReworkSnapshot", "");
-if (string.IsNullOrEmpty(json)) throw new System.InvalidOperationException("No rework validation snapshot exists.");
+if (string.IsNullOrEmpty(json)) json = System.IO.File.ReadAllText(System.IO.Path.Combine(System.IO.Directory.GetCurrentDirectory(), "Logs/before-school-rework-20260927-192916.json"));
 var app = UnityEngine.Object.FindFirstObjectByType<Dugout.DugoutApp>();
 var saved = UnityEngine.JsonUtility.FromJson<Dugout.GameSave>(json);
 var campaign = new Dugout.CampaignEngine(saved.campaign);

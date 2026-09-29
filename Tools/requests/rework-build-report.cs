@@ -1,0 +1,5 @@
+var report = UnityEditor.Build.Reporting.BuildReport.GetLatestReport();
+if (report == null) throw new System.InvalidOperationException("The build report is unavailable.");
+var messages = System.Linq.Enumerable.SelectMany(report.steps, s => s.messages);
+var warnings = System.Linq.Enumerable.Where(messages, m => m.type == UnityEngine.LogType.Warning);
+return new { result = report.summary.result.ToString(), errors = report.summary.totalErrors, warnings = report.summary.totalWarnings, sentisPixel = System.Linq.Enumerable.Count(warnings, m => m.content.Contains("Hidden/Sentis/")), convGeneric = System.Linq.Enumerable.Count(warnings, m => m.content.Contains("ConvGeneric")), pipeline = System.Linq.Enumerable.Count(warnings, m => m.content.Contains("RuntimePipelineConfig")), other = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Take(System.Linq.Enumerable.Select(System.Linq.Enumerable.Where(warnings, m => !m.content.Contains("Hidden/Sentis/") && !m.content.Contains("RuntimePipelineConfig") && !m.content.Contains("ConvGeneric")), m => m.content.Split('\n')[0]), 5)) };

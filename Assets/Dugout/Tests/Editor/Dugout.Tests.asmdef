@@ -1,6 +1,6 @@
 {
   "name": "Dugout.Tests",
-  "references": ["Dugout.Runtime"],
+  "references": ["Dugout.Runtime", "UnityEngine.UI"],
   "includePlatforms": ["Editor"],
   "optionalUnityReferences": ["TestAssemblies"]
 }

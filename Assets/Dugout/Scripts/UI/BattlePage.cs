@@ -64,16 +64,20 @@ namespace Dugout
             var intel = Box(stage, "card intel");
             Text(intel, "상대 행동 예고", "card-title");
             Text(intel, $"{StyleName(Battle.style)} Lv.{Battle.enemyLevel} · AP {Battle.enemyAp}\n공격은 예고된 칸을 겨냥", "muted small").style.marginBottom = 12;
+            // Five-player schools must not push their final intent underneath the command panel.
+            var intelScroll = new ScrollView(ScrollViewMode.Vertical) { name = "battle-intel-scroll" };
+            intelScroll.style.flexGrow = 1;
+            intelScroll.style.minHeight = 0;
+            intel.Add(intelScroll);
             foreach (var action in Battle.enemyPlans)
             {
                 var actor = BattleEngine.Find(Battle, action.actorId);
                 string target = action.skill == SkillId.Defend || action.skill == SkillId.Wait ? "자신" : action.skill == SkillId.Swap ? BattleEngine.Find(Battle, action.benchId)?.Name : SlotName(action.targetSlot);
-                Text(intel, $"{actor?.Name}  ·  {SkillBook.Name(action.skill)}\n→ {target}    AP {action.Cost}", "intent");
+                Text(intelScroll, $"{actor?.Name}  ·  {SkillBook.Name(action.skill)}\n→ {target}    AP {action.Cost}", "intent");
             }
-            Text(intel, "미투입 대기 " + Battle.enemies.Count(u => u.IsBench) + "명", "small gold-text");
-            Divider(intel);
-            var battleLog = new ScrollView(ScrollViewMode.Vertical); battleLog.style.flexGrow = 1; intel.Add(battleLog);
-            foreach (string entry in Battle.log.Skip(Math.Max(0, Battle.log.Count - 6))) Text(battleLog, entry, "log");
+            Text(intelScroll, "미투입 대기 " + Battle.enemies.Count(u => u.IsBench) + "명", "small gold-text");
+            Divider(intelScroll);
+            foreach (string entry in Battle.log.Skip(Math.Max(0, Battle.log.Count - 6))) Text(intelScroll, entry, "log");
 
             var lower = Box(page, "command-panel");
             var commands = Box(lower, "card commands");

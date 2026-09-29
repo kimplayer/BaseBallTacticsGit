@@ -32,6 +32,17 @@ namespace Dugout.Editor
                 ? EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single)
                 : EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+            // Once migrated, never re-enable or regenerate the legacy runtime UI.
+            foreach (var root in scene.GetRootGameObjects())
+            {
+                var canvasApp = root.GetComponentInChildren<CanvasApp>(true);
+                if (canvasApp == null) continue;
+                ConfigurePlayer();
+                EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+                Selection.activeGameObject = canvasApp.gameObject;
+                return;
+            }
+
             var theme = AssetDatabase.LoadAssetAtPath<ThemeStyleSheet>(ThemePath);
             if (theme == null)
                 throw new InvalidOperationException("DugoutRuntimeTheme.tss must finish importing before scene setup.");

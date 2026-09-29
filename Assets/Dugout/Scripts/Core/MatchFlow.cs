@@ -37,6 +37,15 @@ namespace Dugout
                 foreach (var p in field.Concat(bench))
                 {
                     var copy = CopyPlayer(p); Scale(copy, factor); EquipOpponent(copy, match.style, match.schoolLevel);
+                    var tuning = SchoolCatalog.Current.Find(match.schoolId);
+                    if (tuning != null)
+                    {
+                        copy.stats.hp = Math.Max(1, (int)(copy.stats.hp * tuning.matchHpMultiplier));
+                        copy.stats.defense = Math.Max(0, (int)(copy.stats.defense * tuning.matchDefenseMultiplier));
+                        copy.stats.power = Math.Max(0, (int)(copy.stats.power * tuning.matchAttackMultiplier));
+                        copy.stats.velocity = Math.Max(0, (int)(copy.stats.velocity * tuning.matchAttackMultiplier));
+                        copy.stats.breaking = Math.Max(0, (int)(copy.stats.breaking * tuning.matchAttackMultiplier));
+                    }
                     group.players.Add(copy); available.Remove(p);
                 }
                 match.groups.Add(group);

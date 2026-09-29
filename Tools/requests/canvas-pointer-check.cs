@@ -1,0 +1,18 @@
+if (!UnityEngine.Application.isPlaying) throw new System.InvalidOperationException("Play Mode required.");
+var app=UnityEngine.Object.FindFirstObjectByType<Dugout.CanvasApp>();
+var commands=app.GetComponentsInChildren<Dugout.CanvasCommand>(true);
+var command=System.Linq.Enumerable.First(commands,c=>c.command==Dugout.ClubCommand.Navigate && c.page==Dugout.ClubPage.Roster);
+var rect=(UnityEngine.RectTransform)command.transform;
+var position=UnityEngine.RectTransformUtility.WorldToScreenPoint(null,rect.TransformPoint(rect.rect.center));
+var events=UnityEngine.EventSystems.EventSystem.current;
+var pointer=new UnityEngine.EventSystems.PointerEventData(events) { position=position, button=UnityEngine.EventSystems.PointerEventData.InputButton.Left };
+var hits=new System.Collections.Generic.List<UnityEngine.EventSystems.RaycastResult>();
+events.RaycastAll(pointer,hits);
+if (hits.Count==0) throw new System.InvalidOperationException("Canvas did not receive pointer raycast.");
+var hit=hits[0].gameObject.GetComponentInParent<UnityEngine.UI.Button>();
+if (hit!=command.button) throw new System.InvalidOperationException("Button is covered by another Graphic.");
+UnityEngine.EventSystems.ExecuteEvents.Execute(hit.gameObject,pointer,UnityEngine.EventSystems.ExecuteEvents.pointerClickHandler);
+bool navigated=app.CurrentPage==Dugout.ClubPage.Roster;
+var input=events.currentInputModule;
+app.Navigate(Dugout.ClubPage.Home);
+return new { pointerHit=hit.name, navigated=navigated, inputModule=input==null?"missing":input.GetType().Name, errorCount="check Console separately" };

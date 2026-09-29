@@ -11,7 +11,8 @@ namespace Dugout
     {
         public CampaignState State { get; private set; }
         public string LastMessage { get; private set; }
-        public const int TrainingCost = 60, ScoutCost = 180;
+        public static int TrainingCost => DugoutBalance.Current.trainingCost;
+        public static int ScoutCost => DugoutBalance.Current.scoutCost;
         public CampaignEngine(CampaignState state)
         {
             State = state ?? throw new ArgumentNullException(nameof(state));
@@ -76,21 +77,22 @@ namespace Dugout
             if (!IsEligible(player)) return Fail("훈련할 현역 출전 선수를 선택하세요.");
             if (!Enum.IsDefined(typeof(TrainingStat), stat)) return Fail("훈련 능력치를 선택하세요.");
             if (advanced && !HasFeature(PlayerDevelopment.TrainingFacility(stat))) return Fail("해당 전문 훈련 시설이 아직 잠겨 있습니다. 학교 성장에서 졸업 조건을 확인하세요.");
-            int cost = advanced ? 100 : TrainingCost, materials = advanced ? 2 : 1;
+            var tuning = DugoutBalance.Current;
+            int cost = Math.Max(0, advanced ? tuning.advancedTrainingCost : TrainingCost), materials = Math.Max(0, advanced ? tuning.advancedTrainingMaterials : tuning.trainingMaterials);
             if (State.funds < cost || State.materials < materials) return Fail("훈련에는 운영비 " + cost + "과 재료 " + materials + "이 필요합니다.");
             BeginActivity(); State.funds -= cost; State.materials -= materials;
-            int increase = stat == TrainingStat.HP ? 8 : 3;
+            int increase = Math.Max(0, stat == TrainingStat.HP ? tuning.hpGrowth : tuning.statGrowth);
             if (player.aptitude == stat) increase += stat == TrainingStat.HP ? 2 : 1;
-            if (advanced) increase += stat == TrainingStat.HP ? 6 : 3;
+            if (advanced) increase += Math.Max(0, stat == TrainingStat.HP ? tuning.advancedHpGrowth : tuning.advancedStatGrowth);
             int chance = PlayerDevelopment.TraitChance(player, stat);
             player.trainingCounts[(int)stat]++;
             var trait = (TrainingTrait)(int)stat;
             bool gained = !player.trainingTraits.Contains(trait) && Next(100) < chance;
             if (gained) player.trainingTraits.Add(trait);
             AddStat(player.stats, stat, increase);
-            GainXp(player, 35);
-            player.condition = Math.Max(0, player.condition - 10);
-            return Note(player.name + (advanced ? " 전문" : " 개인") + " 훈련 · " + StatName(stat) + " +" + increase + " · 경험치 +35 · 컨디션 -10" + (gained ? " · 새 특성: " + PlayerDevelopment.TraitName(trait) : ""));
+            GainXp(player, Math.Max(0, tuning.trainingXp));
+            player.condition = Math.Max(0, player.condition - Math.Max(0, tuning.trainingConditionCost));
+            return Note(player.name + (advanced ? " 전문" : " 개인") + " 훈련 · " + StatName(stat) + " +" + increase + " · 경험치 +" + tuning.trainingXp + " · 컨디션 -" + tuning.trainingConditionCost + (gained ? " · 새 특성: " + PlayerDevelopment.TraitName(trait) : ""));
         }
 
         public bool JointTrain(string firstId, string secondId)
@@ -98,9 +100,10 @@ namespace Dugout
             if (!CanPrepare()) return false;
             var a = GetPlayer(firstId); var b = GetPlayer(secondId);
             if (!IsEligible(a) || !IsEligible(b) || a == b) return Fail("서로 다른 현역 출전 선수 두 명을 선택하세요.");
-            if (State.funds < 40) return Fail("합동 훈련에는 운영비 40이 필요합니다.");
-            BeginActivity(); State.funds -= 40;
-            a.condition = Math.Max(0, a.condition - 10); b.condition = Math.Max(0, b.condition - 10);
+            int cost = Math.Max(0, DugoutBalance.Current.jointTrainingCost), conditionCost = Math.Max(0, DugoutBalance.Current.trainingConditionCost);
+            if (State.funds < cost) return Fail("합동 훈련에는 운영비 " + cost + "이 필요합니다.");
+            BeginActivity(); State.funds -= cost;
+            a.condition = Math.Max(0, a.condition - conditionCost); b.condition = Math.Max(0, b.condition - conditionCost);
             var relationship = GetRelationship(a.id, b.id, true);
             relationship.trainingCount++;
             relationship.level = Math.Min(3, relationship.trainingCount);
@@ -114,7 +117,7 @@ namespace Dugout
                 if (!b.comboPartners.Contains(a.id)) b.comboPartners.Add(a.id);
                 return Note(a.name + " · " + b.name + " 배터리 연계 습득! 장착 기술에서 선택하면 두 선수의 행동으로 사용할 수 있습니다.");
             }
-            return Note(a.name + " · " + b.name + " 합동 훈련 · 관계 " + relationship.level + "/3 · 컨디션 각각 -10");
+            return Note(a.name + " · " + b.name + " 합동 훈련 · 관계 " + relationship.level + "/3 · 컨디션 각각 -" + conditionCost);
         }
 
         public bool Analyze(string schoolId)
@@ -135,7 +138,7 @@ namespace Dugout
             if (player == null || !IsEligible(player)) return Fail("영입 가능한 후보를 선택하세요.");
             bool regional = player.origin == "광역 스카우트";
             if (regional && !HasFeature(SchoolFeature.RegionalScouting)) return Fail("광역 스카우트가 잠겨 있습니다.");
-            int cost = regional ? 260 : ScoutCost;
+            int cost = Math.Max(0, regional ? DugoutBalance.Current.regionalScoutCost : ScoutCost);
             if (State.funds < cost) return Fail("스카우트에는 운영비 " + cost + "이 필요합니다.");
             BeginActivity(); State.funds -= cost;
             State.scoutCandidates.Remove(player); State.roster.Add(player);
@@ -149,7 +152,7 @@ namespace Dugout
             var ids = playerIds == null ? new List<string>() : playerIds.Distinct().ToList();
             if (ids.Count < 1 || ids.Count > 3 || ids.Any(id => GetPlayer(id) == null)) return Fail("휴식할 선수를 1~3명 선택하세요.");
             BeginActivity();
-            int recovery = HasFeature(SchoolFeature.RecoveryRoom) ? 35 : 25;
+            int recovery = Math.Max(0, HasFeature(SchoolFeature.RecoveryRoom) ? DugoutBalance.Current.recoveryRoomRecovery : DugoutBalance.Current.restRecovery);
             foreach (string id in ids) GetPlayer(id).condition = Math.Min(100, GetPlayer(id).condition + recovery);
             return Note(string.Join(" · ", ids.Select(id => GetPlayer(id).name)) + " 휴식 · 컨디션 +" + recovery + " (최대 100)");
         }
@@ -460,7 +463,10 @@ namespace Dugout
         }
         private void AddSchool(string id, string name, SchoolStyle style, string tactic)
         {
-            var school = new SchoolData { id = id, name = name, style = style, tactic = tactic, level = State.schools.Count + 1 };
+            var definition = SchoolCatalog.Current.Find(id);
+            if (definition != null) { name = definition.schoolName; style = definition.style; tactic = definition.tactic; }
+            var school = new SchoolData { id = id, name = name, style = style, tactic = tactic,
+                level = definition == null ? State.schools.Count + 1 : Math.Max(1, Math.Min(3, definition.initialLevel)) };
             for (int i = 0; i < 24; i++) school.roster.Add(MakePlayer(RandomName(), i % 2 == 0 ? PlayerRole.Batter : PlayerRole.Pitcher, i < 2 ? 3 : i < 5 ? 2 : 1, name, style, i / 2));
             school.roster[0].captain = true; State.schools.Add(school);
         }

@@ -1,7 +1,7 @@
 {
   "name": "Dugout.Editor",
   "rootNamespace": "Dugout.Editor",
-  "references": ["Dugout.Runtime"],
+  "references": ["Dugout.Runtime", "UnityEngine.UI", "Unity.InputSystem"],
   "includePlatforms": ["Editor"],
   "autoReferenced": true
 }

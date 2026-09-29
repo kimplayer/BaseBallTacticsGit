@@ -10,6 +10,7 @@ namespace Dugout.Editor
 {
     public static class DugoutConnection
     {
+        // A one-shot request reconnects scene-authoring verification after a local bridge restart/reload.
         [InitializeOnLoadMethod]
         static void ResumeRequestedConnection()
         {

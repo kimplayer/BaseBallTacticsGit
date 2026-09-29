@@ -1,1 +1,1 @@
-{"method":"tools/call","params":{"name":"manage_build","arguments":{"action":"status","job_id":"build-f2ea83873c"}}}
+{"method":"tools/call","params":{"name":"manage_build","arguments":{"action":"status","job_id":"build-3d3a2b4c49"}}}

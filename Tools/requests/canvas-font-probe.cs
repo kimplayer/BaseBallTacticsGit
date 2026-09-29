@@ -1,0 +1,10 @@
+var app = UnityEngine.Object.FindFirstObjectByType<Dugout.CanvasApp>();
+var label = app.transform.Find("Sidebar/Brand").GetComponent<UnityEngine.UI.Text>();
+var old = label.font;
+var fresh = UnityEngine.Font.CreateDynamicFontFromOSFont("Malgun Gothic", 20);
+fresh.RequestCharactersInTexture("DH한글", 24);
+UnityEngine.CharacterInfo info;
+bool glyph = fresh.GetCharacterInfo('D', out info, 24);
+label.font = fresh; label.SetAllDirty();
+UnityEngine.Canvas.ForceUpdateCanvases();
+return new { oldName = old.name, oldFontNames = old.fontNames, freshName = fresh.name, freshFontNames = fresh.fontNames, glyph = glyph, vertices = label.cachedTextGenerator.vertexCount, preferredHeight = label.preferredHeight, material = fresh.material.shader.name };

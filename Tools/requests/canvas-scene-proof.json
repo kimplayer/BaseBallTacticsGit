@@ -1,0 +1,1 @@
+{"method":"tools/call","params":{"name":"manage_camera","arguments":{"action":"screenshot","capture_source":"scene_view","screenshot_file_name":"editable-canvas-final.png","max_resolution":1600}}}
